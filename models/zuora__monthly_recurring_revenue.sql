@@ -73,16 +73,16 @@ mrr_type as (
     select
         {{ dbt_utils.generate_surrogate_key(['source_relation', 'account_id', 'account_month']) }} as account_monthly_id,
         *,   
-        case when net_current_month_mrr > net_previous_month_mrr then 'expansion'
-            when net_current_month_mrr < net_previous_month_mrr then 'contraction'
-            when net_current_month_mrr = net_previous_month_mrr then 'unchanged'
-            when net_previous_month_mrr is null then 'new'
+        case when net_previous_month_mrr is null then 'new'
             when (net_current_month_mrr = 0.0 or net_current_month_mrr is null)
                 and (net_previous_month_mrr != 0.0)
                 then 'churned'
-            when (net_previous_month_mrr = 0.0 and net_current_month_mrr > 0.0 
-                and account_month_number >= 3) 
+            when (net_previous_month_mrr = 0.0 and net_current_month_mrr > 0.0
+                and account_month_number >= 3)
                 then 'reactivation'
+            when net_current_month_mrr > net_previous_month_mrr then 'expansion'
+            when net_current_month_mrr < net_previous_month_mrr then 'contraction'
+            when net_current_month_mrr = net_previous_month_mrr then 'unchanged'
             else null
             end as net_mrr_type
     from current_vs_previous_mrr
